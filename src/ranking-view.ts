@@ -30,8 +30,11 @@ export function createRankingView(
 	root.addEventListener(
 		'click',
 		event => {
-			if (event.detail <= 1) burstTarget = event.target;
-			else if (event.target !== burstTarget) {
+			// A label's click is followed by one on its control: treat them as one.
+			const target =
+				(event.target as Element).closest('label')?.control ?? event.target;
+			if (event.detail <= 1) burstTarget = target;
+			else if (target !== burstTarget) {
 				event.preventDefault(); // also stops submit and label activation
 				event.stopPropagation();
 			}
