@@ -188,6 +188,11 @@ test('goals can be chosen by keyboard', async () => {
 	mountPage();
 	await user.tab();
 	expect(screen.getByRole('radio', { name: 'Just the top one' })).toHaveFocus();
+	await user.keyboard('{ArrowRight}');
+	expect(screen.getByRole('radio', { name: 'Top 3' })).toBeChecked();
+	for (const radio of screen.getAllByRole('radio')) {
+		expect(radio).not.toHaveClass('hidden');
+	}
 });
 
 test('Enter on a goal starts ranking', async () => {
