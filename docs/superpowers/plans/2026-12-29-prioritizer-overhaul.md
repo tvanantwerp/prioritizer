@@ -463,7 +463,7 @@ test('item names are shown as text, not markup', async () => {
 - Progress is an `aria-live="polite"` line: `Question {n} of at most {max}` when `maxQuestions` is known, otherwise `Question {n}, {placed} of {count} placed`.
 - While ranking, list every item with the current pair highlighted, as now.
 - When finished, show a numbered `<ol>` of `ranked`. For top goals, put the remaining items under `Not ranked` as a comma-separated paragraph.
-- Buttons: `Undo` (disabled with no answers, present on the results screen), `Edit list`, `Clear`.
+- Buttons: `Undo` (disabled with no answers, present on the results screen), `Edit list`, `Clear`. Once there are answers, `Edit list` and `Clear` ask for confirmation with `window.confirm`, since both discard them.
 - When the view changes, move focus: to the first choice on Start and after undoing a result, to the results heading (`tabindex="-1"`) on finishing, and to the textarea on `Edit list` and `Clear`.
 - Long names wrap (`wrap-anywhere`).
 
