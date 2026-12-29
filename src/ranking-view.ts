@@ -22,7 +22,7 @@ export function createRankingView(
 
 	let pair: [string, string] | null = null;
 	let answerCount = 0;
-	let shown: 'form' | 'question' | 'results' = 'form';
+	let shown: 'form' | 'question' | 'results' | null = null; // null until drawn
 	let burstTarget: EventTarget | null = null;
 
 	// A double-click can carry on into a control that has just moved under it.
@@ -140,7 +140,8 @@ export function createRankingView(
 			unrankedNames.textContent = rest.map(item => item.name).join(', ');
 		}
 
-		if (next !== shown) {
+		// A restored session must not take focus when the page loads.
+		if (shown !== null && next !== shown) {
 			(next === 'question' ? choices[0]! : heading).focus();
 		} else if (undoHadFocus && undo.disabled) {
 			choices[0]!.focus();

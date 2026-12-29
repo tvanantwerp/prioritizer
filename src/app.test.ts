@@ -316,3 +316,50 @@ test('holding Enter does not keep answering', async () => {
 		}
 	}
 });
+
+test('resumes after a reload', async () => {
+	await begin('A\nB\nC\nD', 'Everything');
+	await user.click(choices()[0]!);
+	const before = choices().map(choice => choice.textContent);
+	mountPage();
+	expect(screen.getByText('Question 2 of at most 5')).toBeVisible();
+	expect(choices().map(choice => choice.textContent)).toEqual(before);
+});
+
+test('a reload during ranking does not move focus', async () => {
+	await begin('A\nB\nC', 'Everything');
+	mountPage();
+	expect(document.body).toHaveFocus();
+	await finish();
+	expect(screen.getByRole('heading', { name: 'Results' })).toHaveFocus();
+});
+
+test('a reload on the results does not move focus', async () => {
+	await begin('A\nB', 'Everything');
+	await finish();
+	mountPage();
+	expect(screen.getByRole('heading', { name: 'Results' })).toBeVisible();
+	expect(document.body).toHaveFocus();
+	await user.click(button('Undo'));
+	expect(choices()[0]).toHaveFocus();
+});
+
+test('a reload restores the form', async () => {
+	mountPage();
+	await user.type(screen.getByRole('textbox'), 'A\nB\nC');
+	await user.click(screen.getByRole('radio', { name: 'Top 3' }));
+	mountPage();
+	expect(screen.getByRole('textbox')).toHaveValue('A\nB\nC');
+	expect(screen.getByRole('radio', { name: 'Top 3' })).toBeChecked();
+	expect(screen.getByText('3 unique items')).toBeVisible();
+	expect(button('Start')).toBeEnabled();
+	expect(document.body).toHaveFocus();
+});
+
+test('a reload after Clear shows an empty form', async () => {
+	await begin('A\nB', 'Everything');
+	await user.click(button('Clear'));
+	mountPage();
+	expect(screen.getByRole('textbox')).toHaveValue('');
+	expect(button('Start')).toBeDisabled();
+});
