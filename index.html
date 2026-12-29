@@ -1,12 +1,4 @@
----
-export interface Props {
-	title: string;
-}
-
-const { title } = Astro.props;
----
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
@@ -36,27 +28,15 @@ const { title } = Astro.props;
 		/>
 		<meta name="msapplication-TileColor" content="#21252b" />
 		<meta name="theme-color" content="#21252b" />
-		<title>{title}</title>
+		<title>Prioritizer</title>
 	</head>
 	<body class="bg-rose-50">
-		<slot />
+		<main class="mx-auto max-w-[60ch] p-6">
+			<h1 class="text-2xl mb-8">Prioritizer</h1>
+			<p>Sort a list of items by priority, or just find the top priority.</p>
+			<hr class="my-8 border-slate-800" />
+			<div id="root"></div>
+		</main>
+		<script type="module" src="/src/main.tsx"></script>
 	</body>
 </html>
-<style is:global>
-	:root {
-		--accent: 124, 58, 237;
-		--accent-gradient: linear-gradient(
-			45deg,
-			rgb(var(--accent)),
-			#da62c4 30%,
-			white 60%
-		);
-	}
-	html {
-		font-family: system-ui, sans-serif;
-	}
-	code {
-		font-family: Menlo, Monaco, Lucida Console, Liberation Mono,
-			DejaVu Sans Mono, Bitstream Vera Sans Mono, Courier New, monospace;
-	}
-</style>
