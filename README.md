@@ -1,50 +1,59 @@
-# Welcome to [Astro](https://astro.build)
+# Prioritizer
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/basics)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/s/github/withastro/astro/tree/latest/examples/basics)
+Put a list in priority order by answering one question at a time: of these two
+items, which matters more?
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+**<https://prioritizer.tomvanantwerp.com>**
 
-![basics](https://user-images.githubusercontent.com/4677417/186188965-73453154-fdec-4d6b-9c34-cb35c248ae5b.png)
+Type or paste your items, one per line, choose a goal, and pick the winner of
+each pair until you get your result. You can undo an answer, including the last
+one, or go back and edit the list. Editing the list starts the questions over.
 
+## Goals
 
-## 🚀 Project Structure
+- **Just the top one**
+- **Top 3**
+- **Top 5**
+- **Everything**, ranked from first to last
 
-Inside of your Astro project, you'll see the following folders and files:
+## How ranking works
 
+The less you ask for, the fewer questions you answer.
+
+- **Everything** uses Ford–Johnson merge insertion, a sorting method designed to
+  need very few comparisons.
+- **A top goal** runs a knockout tournament. The winner comes first, and each
+  following place is decided among the items that lost directly to those already
+  placed. If the goal covers all the items, or all but one, it does a full sort
+  instead.
+
+For a list of 20 items:
+
+| Goal             | Questions                        |
+| :--------------- | :------------------------------- |
+| Everything       | About 61 on average, at most 62  |
+| Top 3            | About 26 on average              |
+| Just the top one | 19                               |
+
+## Your data
+
+Your list and answers are saved in your browser's local storage, so a refresh
+does not lose them. They are never sent anywhere.
+
+## Development
+
+Requires Node 24 and pnpm.
+
+```sh
+pnpm install
+pnpm dev        # local development server
+pnpm test       # run the tests
+pnpm typecheck  # check types
+pnpm build      # build to dist/
+pnpm preview    # serve the build
 ```
-/
-├── public/
-│   └── favicon.svg
-├── src/
-│   ├── components/
-│   │   └── Card.astro
-│   ├── layouts/
-│   │   └── Layout.astro
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Deployment
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                | Action                                             |
-| :--------------------- | :------------------------------------------------- |
-| `npm install`          | Installs dependencies                              |
-| `npm run dev`          | Starts local dev server at `localhost:3000`        |
-| `npm run build`        | Build your production site to `./dist/`            |
-| `npm run preview`      | Preview your build locally, before deploying       |
-| `npm run astro ...`    | Run CLI commands like `astro add`, `astro preview` |
-| `npm run astro --help` | Get help using the Astro CLI                       |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Netlify deploys `master` and builds a preview for each pull request, using the
+settings in `netlify.toml`.

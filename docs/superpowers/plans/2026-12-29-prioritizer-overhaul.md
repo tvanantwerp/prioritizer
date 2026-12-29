@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Fix the ranking bugs, ask as few questions as possible, add top-N, undo and saved sessions, and publish the app on GitHub Pages with a current, tested toolchain.
+**Goal:** Fix the ranking bugs, ask as few questions as possible, add top-N, undo and saved sessions, and keep the app on Netlify with a current, tested toolchain.
 
 **Architecture:** Ranking is a pure function that replays the answers given so far and returns the next question or the result. A reducer holds one serializable session, so undo is "drop the last answer" and saving is `JSON.stringify`. The page is static HTML; two small view modules update it from the session, with no framework.
 
-**Tech Stack:** TypeScript 7, Vite 8, Tailwind 4, Vitest 5 with DOM Testing Library, pnpm, GitHub Actions and Pages.
+**Tech Stack:** TypeScript 7, Vite 8, Tailwind 4, Vitest 5 with DOM Testing Library, pnpm, GitHub Actions for CI, Netlify for hosting.
 
 **Spec:** The code review of 2026-12-28 and the owner's feedback of 2026-12-29, both summarized below. There is no separate spec document.
 
@@ -22,7 +22,7 @@
 | "Start Over" and refresh lose the list | Tasks 3, 4, 5 |
 | Radio buttons cannot be reached by keyboard; `console.log` calls left in | Task 4 |
 | Old dependencies (134 `yarn audit` findings), no tests, no CI | Task 1 |
-| Never deployed; template README and package name, wrong manifest name | Tasks 1, 6 |
+| Template README and package name, wrong manifest name | Tasks 1, 6 |
 
 ## Decisions
 
@@ -31,7 +31,7 @@
 - **React survives until Task 4.** Task 1 moves the existing components to Vite unchanged, so every pull request leaves a working app.
 - **Ford–Johnson for full sorts** (owner's choice): fewest questions for the user.
 - **Knockout for top N**, except when N is at least the item count minus one. There a full sort asks the same or fewer questions, so use it and keep the first N.
-- **Deployment runs only from `master`**, after the checks pass.
+- **Hosting stays on Netlify** (owner's choice), at https://prioritizer.tomvanantwerp.com. It deploys `master` and previews pull requests using `netlify.toml`; CI only runs the checks.
 - **Not included:** Elo-style rating, a backend, accounts.
 
 ## Global Constraints
@@ -41,7 +41,7 @@
 - All source is TypeScript.
 - Lists never leave the browser: no network calls, no analytics.
 - Item names reach the page through `textContent` only, never `innerHTML`.
-- Asset URLs are relative, so the site works at `/prioritizer/` and at `/`.
+- Asset URLs are relative, so the site works at any path.
 - Follow `.prettierrc`: tabs, single quotes, trailing commas.
 - Keep the current look: rose background, slate borders, green highlight for the current pair.
 - No `console.*` calls in `src/`.
@@ -76,7 +76,7 @@
 ### Task 1: Move to Vite and pnpm, with CI
 
 **Files:**
-- Create: `index.html`, `vite.config.ts`, `src/main.tsx`, `src/index.css`, `src/test-setup.ts`, `src/app.test.ts`, `.github/workflows/ci.yml`, `pnpm-lock.yaml`
+- Create: `index.html`, `vite.config.ts`, `src/main.tsx`, `src/index.css`, `src/test-setup.ts`, `src/app.test.ts`, `.github/workflows/ci.yml`, `pnpm-lock.yaml`, `netlify.toml` (build with `pnpm build`, publish `dist`, Node 24)
 - Modify: `package.json`, `tsconfig.json`, `.vscode/launch.json`, `.vscode/extensions.json`
 - Delete: `astro.config.mjs`, `tailwind.config.cjs`, `yarn.lock`, `src/env.d.ts`, `src/layouts/`, `src/pages/`
 
@@ -524,20 +524,16 @@ In `app.test.ts`, add `resumes after a reload`: begin `A\nB\nC\nD` with Everythi
 
 ---
 
-### Task 6: GitHub Pages and project identity
+### Task 6: Project identity
+
+(The owner dropped GitHub Pages on 2026-12-29: the site stays on Netlify at https://prioritizer.tomvanantwerp.com. This brief replaces the plan's original Task 6.)
 
 **Files:**
-- Modify: `.github/workflows/ci.yml`, `README.md`, `index.html`, `public/favicon/site.webmanifest`
+- Modify: `README.md`, `index.html`, `public/favicon/site.webmanifest`, `docs/superpowers/plans/2026-12-29-prioritizer-overhaul.md`
 - Delete: `public/favicon/browserconfig.xml`, `public/favicon/mstile-150x150.png`
 
-**Interfaces:**
-- Consumes: the `typecheck`, `test` and `build` jobs from Task 1
-- Produces: the live site at `https://tvanantwerp.github.io/prioritizer/`, published on the first push to `master` after this merges
-
-- [ ] **Step 1: Add the deploy job.** The `build` job uploads `dist` with `actions/upload-pages-artifact@v5`, only on pushes to `master`. A `deploy` job with the same condition `needs: [typecheck, test, build]`, runs `actions/deploy-pages@v5`, uses the `github-pages` environment with the deployment URL, and is the only job granted `pages: write` and `id-token: write`. Give it a `pages` concurrency group with `cancel-in-progress: false`.
-- [ ] **Step 2: Fix the manifest.** `name` and `short_name` become `Prioritizer`, icon paths become relative to the manifest (`android-chrome-192x192.png`), and `start_url` is `"../"`. Delete the two Microsoft tile files and the `msapplication-TileColor` tag.
-- [ ] **Step 3: Rewrite the README** to cover what the app does, the live URL, the four goals, how ranking works (Ford–Johnson and knockout, with the 20-item question counts), that lists stay in the browser, the pnpm scripts, and how deployment works.
-- [ ] **Step 4: Verify.** Run: `pnpm build && ! grep -nE '(href|src)="/' dist/index.html && ! grep -n '"/' dist/favicon/site.webmanifest && ! grep -i astro README.md`. Expected: exit 0 with no output from grep.
-- [ ] **Step 5: Commit**: `ci: deploy to GitHub Pages and replace template identity`
-
-Repository setting, changed once by the owner or coordinator, not in code: Pages source set to "GitHub Actions".
+- [ ] **Step 1: Fix the manifest.** `name` and `short_name` become `Prioritizer`, icon paths become relative to the manifest (`android-chrome-192x192.png`), and `start_url` is `"../"`. Delete the two Microsoft tile files and the `msapplication-TileColor` tag.
+- [ ] **Step 2: Rewrite the README** to cover what the app does, the live URL, the four goals, how ranking works (Ford–Johnson and knockout, with the 20-item question counts), that lists stay in the browser, the pnpm scripts, and that Netlify deploys `master` and previews pull requests using `netlify.toml`.
+- [ ] **Step 3: Update the plan.** Replace every GitHub Pages reference with the Netlify decision, and replace its Task 6 with this one.
+- [ ] **Step 4: Verify.** Run: `pnpm build && ! grep -nE '(href|src)="/' dist/index.html && ! grep -n '"/' dist/favicon/site.webmanifest && ! grep -i astro README.md && ! grep -rn 'deploy[-]pages' docs`. Expected: exit 0 with no output from grep.
+- [ ] **Step 5: Commit**: `docs: replace template README and manifest identity`
