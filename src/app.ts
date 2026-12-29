@@ -1,10 +1,11 @@
 import { createFormView } from './form-view';
 import { createRankingView } from './ranking-view';
 import { shuffle } from './lib/items';
-import { initialSession, reducer, type Action } from './lib/session';
+import { reducer, type Action } from './lib/session';
+import { loadSession, saveSession } from './lib/storage';
 
 export function startApp(root: HTMLElement): void {
-	let session = initialSession;
+	let session = loadSession();
 
 	const dispatch = (action: Action) => {
 		session = reducer(
@@ -13,6 +14,7 @@ export function startApp(root: HTMLElement): void {
 				? { ...action, items: shuffle(action.items) }
 				: action,
 		);
+		saveSession(session);
 		render();
 	};
 
