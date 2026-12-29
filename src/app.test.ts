@@ -1,10 +1,14 @@
 import { screen, within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import html from '../index.html?raw';
 import { startApp } from './app';
 
 const user = userEvent.setup();
+
+afterEach(() => {
+	vi.restoreAllMocks();
+});
 
 function loadPage() {
 	document.body.innerHTML = new DOMParser().parseFromString(
@@ -38,6 +42,10 @@ async function finish() {
 
 function button(name: string) {
 	return screen.getByRole('button', { name });
+}
+
+function answerConfirm(answer: boolean) {
+	return vi.spyOn(window, 'confirm').mockReturnValue(answer);
 }
 
 test('the page starts with an empty list and a disabled Start button', async () => {
@@ -115,6 +123,7 @@ test('a top 3 result names the items left over', async () => {
 });
 
 test('focus follows the view', async () => {
+	answerConfirm(true);
 	await begin('A\nB\nC', 'Everything');
 	expect(choices()[0]).toHaveFocus();
 	await user.click(choices()[0]!);
@@ -143,7 +152,9 @@ test('focus goes to the textarea after Clear', async () => {
 });
 
 function click(element: HTMLElement, detail: number) {
-	element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+	element.dispatchEvent(
+		new MouseEvent('click', { bubbles: true, cancelable: true, detail }),
+	);
 }
 
 test.each(['Clear', 'Edit list', 'Undo'])(
@@ -157,6 +168,20 @@ test.each(['Clear', 'Edit list', 'Undo'])(
 		expect(screen.getByRole('heading', { name: 'Results' })).toBeVisible();
 	},
 );
+
+test('a double-click on Edit list does not press Start', async () => {
+	await begin('A\nB', 'Everything');
+	click(button('Edit list'), 1);
+	click(button('Start'), 2);
+	expect(screen.getByRole('textbox')).toBeVisible();
+});
+
+test('a double-click on Edit list does not change the goal', async () => {
+	await begin('A\nB', 'Everything');
+	click(button('Edit list'), 1);
+	click(screen.getByText('Top 3'), 2);
+	expect(screen.getByRole('radio', { name: 'Everything' })).toBeChecked();
+});
 
 test('quick repeated clicks on Undo each undo an answer', async () => {
 	await begin('A\nB\nC\nD', 'Everything');
@@ -207,4 +232,73 @@ test('item names are shown as text, not markup', async () => {
 	await begin('<img src=x>\nB', 'Everything');
 	expect(document.querySelector('main img')).toBeNull();
 	expect(choices().map(choice => choice.textContent)).toContain('<img src=x>');
+});
+
+test.each([
+	['Clear', 1, 'Clear the list and your 1 answer?'],
+	['Clear', 2, 'Clear the list and your 2 answers?'],
+	['Edit list', 1, 'Editing the list discards your 1 answer. Continue?'],
+	['Edit list', 2, 'Editing the list discards your 2 answers. Continue?'],
+])('%s asks before discarding %i answer(s)', async (name, count, message) => {
+	const confirm = answerConfirm(true);
+	await begin('A\nB\nC\nD', 'Everything');
+	for (let i = 0; i < count; i++) await user.click(choices()[0]!);
+	await user.click(button(name));
+	expect(confirm.mock.calls).toEqual([[message]]);
+	expect(screen.getByRole('textbox')).toHaveValue(
+		name === 'Clear' ? '' : 'A\nB\nC\nD',
+	);
+});
+
+test.each(['Clear', 'Edit list'])(
+	'declining the %s prompt changes nothing',
+	async name => {
+		const confirm = answerConfirm(false);
+		await begin('A\nB\nC\nD', 'Everything');
+		await user.click(choices()[0]!);
+		const before = choices().map(choice => choice.textContent);
+		await user.click(button(name));
+		expect(confirm).toHaveBeenCalledOnce();
+		expect(screen.getByText('Question 2 of at most 5')).toBeVisible();
+		expect(choices().map(choice => choice.textContent)).toEqual(before);
+	},
+);
+
+test.each(['Clear', 'Edit list'])(
+	'%s does not ask when there are no answers',
+	async name => {
+		const confirm = answerConfirm(false);
+		await begin('A\nB', 'Everything');
+		await user.click(button(name));
+		expect(confirm).not.toHaveBeenCalled();
+		expect(screen.getByRole('textbox')).toBeVisible();
+	},
+);
+
+test('the pair is announced with the progress', async () => {
+	await begin('A\nB\nC\nD', 'Everything');
+	await user.click(choices()[0]!);
+	const [first, second] = choices().map(choice => choice.textContent);
+	const progress = screen.getByText('Question 2 of at most 5');
+	expect(progress).toHaveAttribute('aria-live', 'polite');
+	expect(progress).toHaveTextContent(
+		`Question 2 of at most 5: ${first}, or ${second}?`,
+	);
+	expect(screen.getByText(`: ${first}, or ${second}?`)).toHaveClass('sr-only');
+});
+
+test('holding Enter does not keep answering', async () => {
+	await begin('A\nB\nC\nD', 'Everything');
+	for (const choice of choices()) {
+		for (const repeat of [false, true]) {
+			const event = new KeyboardEvent('keydown', {
+				key: 'Enter',
+				bubbles: true,
+				cancelable: true,
+				repeat,
+			});
+			choice.dispatchEvent(event);
+			expect(event.defaultPrevented).toBe(repeat);
+		}
+	}
 });
