@@ -363,3 +363,17 @@ test('a reload after Clear shows an empty form', async () => {
 	expect(screen.getByRole('textbox')).toHaveValue('');
 	expect(button('Start')).toBeDisabled();
 });
+
+test.each(['Clear', 'Edit list'])(
+	'declining the %s prompt keeps the saved session',
+	async name => {
+		answerConfirm(false);
+		await begin('A\nB\nC\nD', 'Everything');
+		await user.click(choices()[0]!);
+		const before = choices().map(choice => choice.textContent);
+		await user.click(button(name));
+		mountPage();
+		expect(screen.getByText('Question 2 of at most 5')).toBeVisible();
+		expect(choices().map(choice => choice.textContent)).toEqual(before);
+	},
+);
