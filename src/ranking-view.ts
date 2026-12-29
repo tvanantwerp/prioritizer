@@ -21,24 +21,28 @@ export function createRankingView(
 	const undo = find<HTMLButtonElement>('#undo');
 
 	let pair: [string, string] | null = null;
+	let answerCount = 0;
 	let shown: 'form' | 'question' | 'results' = 'form';
 	let burstTarget: EventTarget | null = null;
 
-	// Capture phase on the root, so that clicks on Start are seen too.
+	// A double-click can carry on into a control that has just moved under it.
+	// Capturing on the root covers the form as well as this view.
 	root.addEventListener(
 		'click',
 		event => {
 			if (event.detail <= 1) burstTarget = event.target;
+			else if (event.target !== burstTarget) {
+				event.preventDefault(); // also stops submit and label activation
+				event.stopPropagation();
+			}
 		},
 		true,
 	);
 
-	// A double-click can carry on into a button that has just moved under it.
-	function onAimedClick(button: HTMLElement, action: Action) {
-		button.addEventListener('click', event => {
-			if (event.detail > 1 && burstTarget !== button) return;
-			dispatch(action);
-		});
+	function mayDiscard(message: (answers: string) => string) {
+		if (answerCount === 0) return true;
+		const answers = `${answerCount} ${answerCount === 1 ? 'answer' : 'answers'}`;
+		return window.confirm(message(answers));
 	}
 
 	choices.forEach((choice, i) => {
@@ -47,10 +51,26 @@ export function createRankingView(
 			if (event.detail > 1 || !pair) return;
 			dispatch({ type: 'answer', id: pair[i]! });
 		});
+		// Holding Enter would click again for every repeat.
+		choice.addEventListener('keydown', event => {
+			if (event.key === 'Enter' && event.repeat) event.preventDefault();
+		});
 	});
-	onAimedClick(undo, { type: 'undo' });
-	onAimedClick(find('#edit-list'), { type: 'editList' });
-	onAimedClick(find('#clear'), { type: 'clear' });
+	undo.addEventListener('click', () => dispatch({ type: 'undo' }));
+	find('#edit-list').addEventListener('click', () => {
+		if (
+			mayDiscard(
+				answers => `Editing the list discards your ${answers}. Continue?`,
+			)
+		) {
+			dispatch({ type: 'editList' });
+		}
+	});
+	find('#clear').addEventListener('click', () => {
+		if (mayDiscard(answers => `Clear the list and your ${answers}?`)) {
+			dispatch({ type: 'clear' });
+		}
+	});
 
 	function listItem(name: string, className = '') {
 		const li = document.createElement('li');
@@ -61,6 +81,7 @@ export function createRankingView(
 
 	return session => {
 		const step = getStep(session);
+		answerCount = session.answers.length;
 		view.hidden = !step;
 		if (!step) {
 			shown = 'form';
@@ -76,13 +97,13 @@ export function createRankingView(
 		question.hidden = !pair;
 		results.hidden = !!pair;
 		itemList.hidden = !pair;
-		undo.disabled = session.answers.length === 0;
+		undo.disabled = answerCount === 0;
 
 		if (pair) {
 			choices.forEach((choice, i) => {
 				choice.textContent = names.get(pair![i]!)!;
 			});
-			const number = session.answers.length + 1;
+			const number = answerCount + 1;
 			const { goal } = session;
 			const count =
 				goal.kind === 'all' ? items.length : Math.min(goal.count, items.length);
@@ -90,12 +111,17 @@ export function createRankingView(
 				step.maxQuestions === null
 					? `Question ${number}, ${step.ranked.length} of ${count} placed`
 					: `Question ${number} of at most ${step.maxQuestions}`;
+			const [first, second] = pair.map(id => names.get(id)!);
+			const announcement = document.createElement('span');
+			announcement.className = 'sr-only';
+			announcement.textContent = `: ${first}, or ${second}?`;
+			progress.append(announcement);
 			itemList.replaceChildren(
 				...items.map(item =>
 					listItem(
 						item.name,
 						pair!.includes(item.id)
-							? 'text-center py-1 px-2 mb-4 break-inside-avoid bg-green-100 text-green-600'
+							? 'text-center py-1 px-2 mb-4 break-inside-avoid bg-green-100 text-green-800'
 							: 'text-center py-1 px-2 mb-4 break-inside-avoid',
 					),
 				),
