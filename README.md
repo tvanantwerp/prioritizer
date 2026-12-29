@@ -8,6 +8,7 @@ items, which matters more?
 Type or paste your items, one per line, choose a goal, and pick the winner of
 each pair until you get your result. You can undo an answer, including the last
 one, or go back and edit the list. Editing the list starts the questions over.
+If you have already answered some, editing or clearing the list asks first.
 
 ## Goals
 
@@ -18,7 +19,7 @@ one, or go back and edit the list. Editing the list starts the questions over.
 
 ## How ranking works
 
-The less you ask for, the fewer questions you answer.
+Asking for less usually means fewer questions.
 
 - **Everything** uses Ford–Johnson merge insertion, a sorting method designed to
   need very few comparisons.
@@ -32,6 +33,7 @@ For a list of 20 items:
 | Goal             | Questions                        |
 | :--------------- | :------------------------------- |
 | Everything       | About 61 on average, at most 62  |
+| Top 5            | About 32 on average              |
 | Top 3            | About 26 on average              |
 | Just the top one | 19                               |
 
