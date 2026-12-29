@@ -157,6 +157,20 @@ function click(element: HTMLElement, detail: number) {
 	);
 }
 
+test('a double-click on a goal label is left alone, so focus stays', () => {
+	mountPage();
+	const label = screen.getByText('Top 3');
+	click(label, 1);
+	const second = new MouseEvent('click', {
+		bubbles: true,
+		cancelable: true,
+		detail: 2,
+	});
+	label.dispatchEvent(second);
+	expect(second.defaultPrevented).toBe(false);
+	expect(screen.getByRole('radio', { name: 'Top 3' })).toBeChecked();
+});
+
 test.each(['Clear', 'Edit list', 'Undo'])(
 	'a double-click on the last answer does not press %s',
 	async name => {
