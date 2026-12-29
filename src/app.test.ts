@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import html from '../index.html?raw';
 import { startApp } from './app';
 
@@ -126,6 +126,62 @@ test('focus follows the view', async () => {
 	expect(choices()[0]).toHaveFocus();
 	await user.click(button('Edit list'));
 	expect(screen.getByRole('textbox')).toHaveFocus();
+});
+
+test('focus stays on Undo while there is more to undo', async () => {
+	await begin('A\nB\nC\nD', 'Everything');
+	await user.click(choices()[0]!);
+	await user.click(choices()[0]!);
+	await user.click(button('Undo'));
+	expect(button('Undo')).toHaveFocus();
+});
+
+test('focus goes to the textarea after Clear', async () => {
+	await begin('A\nB', 'Everything');
+	await user.click(button('Clear'));
+	expect(screen.getByRole('textbox')).toHaveFocus();
+});
+
+function click(element: HTMLElement, detail: number) {
+	element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+}
+
+test.each(['Clear', 'Edit list', 'Undo'])(
+	'a double-click on the last answer does not press %s',
+	async name => {
+		await begin('A\nB', 'Everything');
+		click(choices()[0]!, 1);
+		// A third click in the same burst is no more deliberate than the second.
+		click(button(name), 2);
+		click(button(name), 3);
+		expect(screen.getByRole('heading', { name: 'Results' })).toBeVisible();
+	},
+);
+
+test('quick repeated clicks on Undo each undo an answer', async () => {
+	await begin('A\nB\nC\nD', 'Everything');
+	for (let i = 0; i < 3; i++) await user.click(choices()[0]!);
+	for (const detail of [1, 2, 3]) click(button('Undo'), detail);
+	expect(screen.getByText('Question 1 of at most 5')).toBeVisible();
+});
+
+test('the list is shuffled on Start', async () => {
+	const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+	try {
+		await begin('A\nB\nC', 'Everything');
+		expect(
+			screen.getAllByRole('listitem').map(item => item.textContent),
+		).toEqual(['B', 'C', 'A']);
+	} finally {
+		random.mockRestore();
+	}
+});
+
+test('the question is shown above the choices', async () => {
+	await begin('A\nB', 'Everything');
+	expect(screen.getByText('Which matters more?')).toBeVisible();
+	await user.click(choices()[0]!);
+	expect(screen.getByText('Which matters more?')).not.toBeVisible();
 });
 
 test('goals can be chosen by keyboard', async () => {
