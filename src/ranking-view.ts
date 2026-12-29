@@ -22,6 +22,24 @@ export function createRankingView(
 
 	let pair: [string, string] | null = null;
 	let shown: 'form' | 'question' | 'results' = 'form';
+	let burstTarget: EventTarget | null = null;
+
+	// Capture phase on the root, so that clicks on Start are seen too.
+	root.addEventListener(
+		'click',
+		event => {
+			if (event.detail <= 1) burstTarget = event.target;
+		},
+		true,
+	);
+
+	// A double-click can carry on into a button that has just moved under it.
+	function onAimedClick(button: HTMLElement, action: Action) {
+		button.addEventListener('click', event => {
+			if (event.detail > 1 && burstTarget !== button) return;
+			dispatch(action);
+		});
+	}
 
 	choices.forEach((choice, i) => {
 		choice.addEventListener('click', event => {
@@ -30,11 +48,9 @@ export function createRankingView(
 			dispatch({ type: 'answer', id: pair[i]! });
 		});
 	});
-	undo.addEventListener('click', () => dispatch({ type: 'undo' }));
-	find('#edit-list').addEventListener('click', () =>
-		dispatch({ type: 'editList' }),
-	);
-	find('#clear').addEventListener('click', () => dispatch({ type: 'clear' }));
+	onAimedClick(undo, { type: 'undo' });
+	onAimedClick(find('#edit-list'), { type: 'editList' });
+	onAimedClick(find('#clear'), { type: 'clear' });
 
 	function listItem(name: string, className = '') {
 		const li = document.createElement('li');
@@ -79,8 +95,8 @@ export function createRankingView(
 					listItem(
 						item.name,
 						pair!.includes(item.id)
-							? 'text-center py-1 px-2 mb-4 bg-green-100 text-green-600'
-							: 'text-center py-1 px-2 mb-4',
+							? 'text-center py-1 px-2 mb-4 break-inside-avoid bg-green-100 text-green-600'
+							: 'text-center py-1 px-2 mb-4 break-inside-avoid',
 					),
 				),
 			);
